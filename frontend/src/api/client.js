@@ -1,10 +1,24 @@
 import axios from 'axios';
 
-const rawBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
-const baseURL = rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`;
+function resolveApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return '/api';
+
+  // Prevent mobile/remote browsers from calling their own "localhost"
+  if (
+    typeof window !== 'undefined' &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(raw) &&
+    !['localhost', '127.0.0.1'].includes(window.location.hostname)
+  ) {
+    return '/api';
+  }
+
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
 
 const api = axios.create({
-  baseURL,
+  baseURL: resolveApiBaseUrl(),
+  timeout: 45000,
 });
 
 api.interceptors.request.use((config) => {

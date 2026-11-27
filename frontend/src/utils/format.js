@@ -47,5 +47,12 @@ export function repairBadgeClass(status) {
 }
 
 export function getErrorMessage(err, fallback = 'Something went wrong') {
-  return err?.response?.data?.message || err?.message || fallback;
+  if (err?.response?.data?.message) return err.response.data.message;
+  if (err?.code === 'ECONNABORTED') {
+    return 'Server is taking too long to respond (waking up). Please wait 15 seconds and try again.';
+  }
+  if (!err?.response && err?.message === 'Network Error') {
+    return 'Cannot reach API server. Check internet connection or wait 20–30s if the server is waking up.';
+  }
+  return err?.message || fallback;
 }

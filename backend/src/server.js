@@ -18,10 +18,39 @@ import reportRoutes from './routes/reportRoutes.js';
 const app = express();
 app.set('trust proxy', 1);
 
+const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.length === 0 || allowedOrigins.includes('*')) return true;
+
+  const clean = origin.replace(/\/+$/, '');
+  if (allowedOrigins.includes(clean)) return true;
+
+  // Allow Vercel deployments & local LAN/mobile dev origins unless STRICT_CORS=true
+  if (process.env.STRICT_CORS !== 'true') {
+    if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(clean)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.split(',') : '*',
+    origin: (origin, callback) => {
+      if (isAllowedOrigin(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked for origin: ${origin}`));
+      }
+    },
     credentials: true,
+    optionsSuccessStatus: 204,
   })
 );
 app.use(express.json({ limit: '5mb' }));
@@ -68,8 +97,8 @@ const PORT = process.env.PORT || 5000;
 connectDB()
   .then(async () => {
     await ensureInitialOwnerAndSettings();
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {

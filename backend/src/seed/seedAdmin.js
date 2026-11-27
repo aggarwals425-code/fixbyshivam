@@ -26,6 +26,9 @@ export async function ensureInitialOwnerAndSettings() {
     });
     createdAdmin = true;
     console.log(`Initial owner account created: ${email}`);
+  } else {
+    const owners = await User.find({}, 'email name').lean();
+    console.log(`Owner account(s) found: ${owners.map((o) => o.email).join(', ')}`);
   }
 
   await getOrCreateSettings();
