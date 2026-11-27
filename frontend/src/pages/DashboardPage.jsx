@@ -109,23 +109,48 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {(!settings?.address || !settings?.phone) && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 20,
+            borderColor: 'var(--primary)',
+            background: 'var(--primary-soft)',
+          }}
+        >
+          <div className="card-body" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <strong style={{ fontSize: 14, color: 'var(--primary-text)' }}>
+                Complete Your Shop Name, Phone & Address
+              </strong>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                Add your shop contact details in Settings so every printed & PDF invoice displays your exact address.
+              </div>
+            </div>
+            <Link to="/settings" className="btn btn-primary btn-sm">
+              Update Shop Settings <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+      )}
+
       {data?.lowStockProducts?.length > 0 && (
         <div
           className="card"
           style={{
             marginBottom: 20,
-            borderColor: '#fcd34d',
-            background: '#fffbeb',
+            borderColor: 'var(--alert-border)',
+            background: 'var(--alert-bg)',
           }}
         >
           <div className="card-body" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <AlertTriangle size={20} color="#d97706" />
+              <AlertTriangle size={20} color="var(--warning)" />
               <div>
-                <strong style={{ fontSize: 14, color: '#92400e' }}>
+                <strong style={{ fontSize: 14, color: 'var(--alert-title)' }}>
                   Low Stock Alert ({data.lowStockProducts.length} products)
                 </strong>
-                <div style={{ fontSize: 12.5, color: '#78350f', marginTop: 2 }}>
+                <div style={{ fontSize: 12.5, color: 'var(--alert-text)', marginTop: 2 }}>
                   {data.lowStockProducts.map((p) => `${p.name} (${p.stockQuantity} left)`).join('  •  ')}
                 </div>
               </div>

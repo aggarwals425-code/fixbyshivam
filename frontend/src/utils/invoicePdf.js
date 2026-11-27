@@ -2,56 +2,87 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDate } from './format';
 
-export function downloadInvoicePdf(invoice, settings, payments = []) {
+async function loadLogoDataUrl(customDataUrl) {
+  if (customDataUrl && customDataUrl.startsWith('data:image/')) {
+    return customDataUrl;
+  }
+  try {
+    const res = await fetch('/logo.jpg');
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function downloadInvoicePdf(invoice, settings, payments = []) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const currency = settings?.currencySymbol === '₹' ? 'Rs.' : settings?.currencySymbol || 'Rs.';
   const fmt = (n) => `${currency} ${Number(n || 0).toFixed(2)}`;
+  const logoImg = await loadLogoDataUrl(settings?.logoDataUrl);
 
-  // Header band
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, 595, 96, 'F');
+  // Monochrome Black Header Band matching FixByShivam brand
+  doc.setFillColor(9, 9, 11);
+  doc.rect(0, 0, 595, 102, 'F');
+
+  const textStartX = logoImg ? 112 : 40;
+  if (logoImg) {
+    try {
+      doc.addImage(logoImg, 'JPEG', 40, 18, 60, 60);
+    } catch {
+      // ignore invalid image format
+    }
+  }
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text(settings?.shopName || 'Shivam Mobile & Repair Hub', 40, 38);
+  doc.text(settings?.shopName || 'Shivam Mobile Solutions', textStartX, 38);
 
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
-  if (settings?.tagline) doc.text(settings.tagline, 40, 54);
+  doc.setTextColor(212, 212, 216);
+  if (settings?.tagline) doc.text(settings.tagline, textStartX, 54);
   const contactLine = [settings?.phone, settings?.email, settings?.gstin ? `GSTIN: ${settings.gstin}` : '']
     .filter(Boolean)
     .join('  |  ');
-  doc.text(contactLine, 40, 70);
-  if (settings?.address) doc.text(settings.address, 40, 84);
+  if (contactLine) doc.text(contactLine, textStartX, 70);
+  if (settings?.address) doc.text(settings.address, textStartX, 85, { maxWidth: 270 });
 
   // Invoice badge on right
-  doc.setFontSize(16);
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
   doc.setFont('helvetica', 'bold');
-  doc.text('TAX INVOICE', 555, 40, { align: 'right' });
+  doc.text('TAX INVOICE', 555, 38, { align: 'right' });
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text(invoice.invoiceNumber, 555, 58, { align: 'right' });
-  doc.text(`Date: ${formatDate(invoice.invoiceDate)}`, 555, 74, { align: 'right' });
+  doc.text(invoice.invoiceNumber, 555, 56, { align: 'right' });
+  doc.text(`Date: ${formatDate(invoice.invoiceDate)}`, 555, 72, { align: 'right' });
 
   // Customer & Meta
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(9, 9, 11);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text('BILLED TO:', 40, 124);
+  doc.text('BILLED TO:', 40, 128);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${invoice.customerName} (${invoice.customerCode || ''})`, 40, 140);
-  doc.text(`Phone: ${invoice.customerPhone}`, 40, 155);
-  if (invoice.customerEmail) doc.text(`Email: ${invoice.customerEmail}`, 40, 170);
-  if (invoice.customerAddress) doc.text(`Address: ${invoice.customerAddress}`, 40, 185);
+  doc.text(`${invoice.customerName} (${invoice.customerCode || ''})`, 40, 144);
+  doc.text(`Phone: ${invoice.customerPhone}`, 40, 159);
+  if (invoice.customerEmail) doc.text(`Email: ${invoice.customerEmail}`, 40, 174);
+  if (invoice.customerAddress) doc.text(`Address: ${invoice.customerAddress}`, 40, 189);
 
   doc.setFont('helvetica', 'bold');
-  doc.text('INVOICE SUMMARY:', 370, 124);
+  doc.text('INVOICE SUMMARY:', 370, 128);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Type: ${invoice.invoiceType}`, 370, 140);
-  doc.text(`Ref ID: ${invoice.referenceCode}`, 370, 155);
-  doc.text(`Payment Status: ${invoice.paymentStatus}`, 370, 170);
-  if (invoice.notes) doc.text(`Notes: ${invoice.notes}`, 370, 185, { maxWidth: 185 });
+  doc.text(`Type: ${invoice.invoiceType}`, 370, 144);
+  doc.text(`Ref ID: ${invoice.referenceCode}`, 370, 159);
+  doc.text(`Payment Status: ${invoice.paymentStatus}`, 370, 174);
+  if (invoice.notes) doc.text(`Notes: ${invoice.notes}`, 370, 189, { maxWidth: 185 });
 
   // Items table
   const rows = (invoice.items || []).map((item, idx) => [
@@ -64,11 +95,11 @@ export function downloadInvoicePdf(invoice, settings, payments = []) {
   ]);
 
   autoTable(doc, {
-    startY: 210,
+    startY: 214,
     head: [['#', 'Item / Service Description', 'Warranty', 'Qty', 'Unit Price', 'Total']],
     body: rows,
     theme: 'grid',
-    headStyles: { fillColor: [79, 70, 229], textColor: 255, fontSize: 9.5 },
+    headStyles: { fillColor: [17, 17, 19], textColor: 255, fontSize: 9.5 },
     styles: { fontSize: 9, cellPadding: 7 },
     columnStyles: {
       0: { cellWidth: 26, halign: 'center' },
@@ -98,13 +129,13 @@ export function downloadInvoicePdf(invoice, settings, payments = []) {
     theme: 'plain',
     styles: { fontSize: 9.5, cellPadding: 4 },
     columnStyles: {
-      0: { fontStyle: 'bold', textColor: [71, 85, 105] },
+      0: { fontStyle: 'bold', textColor: [82, 82, 91] },
       1: { halign: 'right', fontStyle: 'bold' },
     },
     didParseCell: (data) => {
       if (data.row.index === 3) {
-        data.cell.styles.fillColor = [238, 242, 255];
-        data.cell.styles.textColor = [55, 48, 163];
+        data.cell.styles.fillColor = [244, 244, 245];
+        data.cell.styles.textColor = [9, 9, 11];
       }
       if (data.row.index === 5 && invoice.remainingBalance > 0) {
         data.cell.styles.textColor = [185, 28, 28];
@@ -117,6 +148,7 @@ export function downloadInvoicePdf(invoice, settings, payments = []) {
   if (payments.length > 0) {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
+    doc.setTextColor(9, 9, 11);
     doc.text('Payment History', 40, y);
     autoTable(doc, {
       startY: y + 8,
@@ -129,7 +161,7 @@ export function downloadInvoicePdf(invoice, settings, payments = []) {
         fmt(p.amount),
       ]),
       theme: 'striped',
-      headStyles: { fillColor: [51, 65, 85], fontSize: 8.5 },
+      headStyles: { fillColor: [39, 39, 42], fontSize: 8.5 },
       styles: { fontSize: 8.5, cellPadding: 5 },
     });
     y = doc.lastAutoTable.finalY + 20;
@@ -138,9 +170,10 @@ export function downloadInvoicePdf(invoice, settings, payments = []) {
   if (settings?.invoiceTerms) {
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
+    doc.setTextColor(9, 9, 11);
     doc.text('Terms & Warranty Conditions:', 40, y);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(113, 113, 122);
     doc.text(settings.invoiceTerms, 40, y + 14, { maxWidth: 515 });
   }
 

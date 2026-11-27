@@ -284,7 +284,7 @@ export default function CustomersPage() {
                 gap: 12,
                 padding: 14,
                 borderRadius: 10,
-                background: '#f8fafc',
+                background: 'var(--surface-muted)',
                 border: '1px solid var(--border)',
               }}
             >

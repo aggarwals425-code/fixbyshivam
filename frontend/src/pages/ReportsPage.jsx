@@ -90,7 +90,7 @@ export default function ReportsPage() {
             <div style={{ display: 'flex', gap: 20, marginBottom: 18, flexWrap: 'wrap' }}>
               <div>
                 <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600 }}>PRODUCT SALES REVENUE</div>
-                <div className="tabular" style={{ fontSize: 18, fontWeight: 800, color: '#4f46e5' }}>
+                <div className="tabular" style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)' }}>
                   {formatCurrency(revenueSplit.productSalesRevenue, symbol)}
                 </div>
               </div>
@@ -123,13 +123,13 @@ export default function ReportsPage() {
                         flexDirection: 'column',
                         justifyContent: 'flex-end',
                         height: 124,
-                        background: '#f1f5f9',
+                        background: 'var(--surface-track)',
                         borderRadius: 6,
                         overflow: 'hidden',
                       }}
                     >
                       <div style={{ height: repairH, background: '#10b981' }} />
-                      <div style={{ height: salesH, background: '#4f46e5' }} />
+                      <div style={{ height: salesH, background: 'var(--primary)' }} />
                     </div>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{d.label}</span>
                   </div>
@@ -138,7 +138,7 @@ export default function ReportsPage() {
             </div>
             <div style={{ display: 'flex', gap: 16, marginTop: 12, fontSize: 12, color: 'var(--text-muted)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 10, height: 10, borderRadius: 2, background: '#4f46e5', display: 'inline-block' }} /> Product Sales
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--primary)', display: 'inline-block' }} /> Product Sales
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 2, background: '#10b981', display: 'inline-block' }} /> Mobile Repairs
@@ -152,7 +152,7 @@ export default function ReportsPage() {
             <h3 className="card-title">Profit Report & Payment Methods</h3>
           </div>
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14, background: '#f8fafc' }}>
+            <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14, background: 'var(--surface-muted)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 13.5 }}>
                 <span>Product Selling Value (Pre-tax)</span>
                 <strong className="tabular">{formatCurrency(profitSummary.totalProductPreTaxRevenue, symbol)}</strong>
@@ -170,7 +170,7 @@ export default function ReportsPage() {
                 </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 13.5, marginTop: 6 }}>
-                <span>Repair Service Labor Profit (excl. parts)</span>
+                <span>Mobile Repair Revenue (Pre-tax)</span>
                 <strong className="tabular" style={{ color: 'var(--success)' }}>
                   {formatCurrency(profitSummary.repairNetProfit, symbol)}
                 </strong>

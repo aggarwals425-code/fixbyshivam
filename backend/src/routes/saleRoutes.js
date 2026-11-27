@@ -8,6 +8,7 @@ import { protect } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { findOrCreateCustomer } from './customerRoutes.js';
 import { computeTotals, computePaymentState, round2 } from '../utils/billing.js';
+import { buildTokenSearchFilter } from '../utils/search.js';
 
 const router = express.Router();
 
@@ -18,15 +19,19 @@ router.get(
     const { search = '', paymentStatus = '', startDate = '', endDate = '' } = req.query;
     const filter = {};
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { saleId: regex },
-        { invoiceNumber: regex },
-        { customerName: regex },
-        { customerPhone: regex },
-        { 'items.productName': regex },
-      ];
+    const searchFilter = buildTokenSearchFilter(search, [
+      'saleId',
+      'invoiceNumber',
+      'customerName',
+      'customerPhone',
+      'items.productName',
+      'items.model',
+      'items.brand',
+      'items.productId',
+      'notes',
+    ]);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
 
     if (paymentStatus && paymentStatus !== 'All') {
@@ -87,14 +92,24 @@ router.post(
 
     const customer = await findOrCreateCustomer({ customerId, newCustomer });
 
-    // Aggregate quantities per product to check stock accurately even if duplicated in rows
+    // Separate inventory items from manual/custom items
     const qtyByProduct = new Map();
     for (const raw of items) {
       const qty = Math.floor(Number(raw.quantity || 0));
-      if (!raw.productId || qty < 1) {
-        throw new AppError('Each item must specify a product and quantity >= 1', 400);
+      if (qty < 1) {
+        throw new AppError('Quantity must be at least 1 for every item', 400);
       }
-      qtyByProduct.set(raw.productId, (qtyByProduct.get(raw.productId) || 0) + qty);
+      const isCustom = Boolean(raw.isCustom) || !raw.productId;
+      if (isCustom) {
+        if (!raw.productName || !String(raw.productName).trim()) {
+          throw new AppError('Please enter a product name for custom items', 400);
+        }
+        if (raw.unitPrice === undefined || Number(raw.unitPrice) < 0) {
+          throw new AppError(`Valid unit price is required for "${raw.productName}"`, 400);
+        }
+      } else {
+        qtyByProduct.set(raw.productId, (qtyByProduct.get(raw.productId) || 0) + qty);
+      }
     }
 
     const productDocs = new Map();
@@ -112,7 +127,7 @@ router.post(
       productDocs.set(prodId, prod);
     }
 
-    // Atomically decrement stock with rollback safety
+    // Atomically decrement stock for inventory items with rollback safety
     const decremented = [];
     try {
       for (const [prodId, neededQty] of qtyByProduct.entries()) {
@@ -135,25 +150,75 @@ router.post(
     }
 
     try {
-      const normalizedItems = items.map((raw) => {
-        const prod = productDocs.get(raw.productId);
+      const normalizedItems = [];
+      for (const raw of items) {
         const qty = Math.floor(Number(raw.quantity));
-        const unitPrice = raw.unitPrice !== undefined ? round2(Number(raw.unitPrice)) : prod.sellingPrice;
-        if (unitPrice < 0) {
-          throw new AppError(`Unit price cannot be negative for ${prod.name}`, 400);
+        const isCustom = Boolean(raw.isCustom) || !raw.productId;
+
+        if (isCustom) {
+          const unitPrice = round2(Math.max(0, Number(raw.unitPrice || 0)));
+          const purchasePrice = round2(Math.max(0, Number(raw.purchasePrice || 0)));
+          const cleanName = String(raw.productName).trim();
+          const cleanBrand = String(raw.brand || '').trim();
+          const cleanModel = String(raw.model || '').trim();
+
+          let linkedProduct = null;
+          let itemCode = 'CUSTOM';
+
+          // Optionally save custom item into Product catalog if owner checked saveToInventory
+          if (raw.saveToInventory) {
+            const newProdCode = await getNextCode('product', 'PROD', { startAt: 1000, pad: 4 });
+            const extraStock = Math.max(0, Math.floor(Number(raw.remainingStock || 0)));
+            linkedProduct = await Product.create({
+              productId: newProdCode,
+              name: cleanName,
+              category: raw.category || 'Other',
+              brand: cleanBrand || 'Generic',
+              model: cleanModel,
+              purchasePrice,
+              sellingPrice: unitPrice,
+              stockQuantity: extraStock,
+              lowStockThreshold: 5,
+            });
+            itemCode = linkedProduct.productId;
+          }
+
+          normalizedItems.push({
+            ...(linkedProduct ? { product: linkedProduct._id } : {}),
+            isCustom: true,
+            productId: itemCode,
+            productName: cleanName,
+            brand: cleanBrand,
+            model: cleanModel,
+            quantity: qty,
+            unitPrice,
+            purchasePrice,
+            totalPrice: round2(unitPrice * qty),
+            warranty: Boolean(raw.warranty),
+            warrantyDuration: raw.warranty ? String(raw.warrantyDuration || '').trim() : '',
+          });
+        } else {
+          const prod = productDocs.get(raw.productId);
+          const unitPrice = raw.unitPrice !== undefined ? round2(Number(raw.unitPrice)) : prod.sellingPrice;
+          if (unitPrice < 0) {
+            throw new AppError(`Unit price cannot be negative for ${prod.name}`, 400);
+          }
+          normalizedItems.push({
+            product: prod._id,
+            isCustom: false,
+            productId: prod.productId,
+            productName: prod.name,
+            brand: prod.brand || '',
+            model: prod.model || '',
+            quantity: qty,
+            unitPrice,
+            purchasePrice: prod.purchasePrice,
+            totalPrice: round2(unitPrice * qty),
+            warranty: Boolean(raw.warranty),
+            warrantyDuration: raw.warranty ? String(raw.warrantyDuration || '').trim() : '',
+          });
         }
-        return {
-          product: prod._id,
-          productId: prod.productId,
-          productName: prod.name,
-          quantity: qty,
-          unitPrice,
-          purchasePrice: prod.purchasePrice,
-          totalPrice: round2(unitPrice * qty),
-          warranty: Boolean(raw.warranty),
-          warrantyDuration: raw.warranty ? String(raw.warrantyDuration || '').trim() : '',
-        };
-      });
+      }
 
       const subtotal = round2(normalizedItems.reduce((sum, i) => sum + i.totalPrice, 0));
       const totals = computeTotals({ subtotal, discount, gstRate });
@@ -213,7 +278,7 @@ router.post(
         customerAddress: customer.address || '',
         items: normalizedItems.map((i) => ({
           title: i.productName,
-          description: i.productId,
+          description: [i.brand, i.model, i.productId !== 'CUSTOM' ? i.productId : ''].filter(Boolean).join(' • '),
           quantity: i.quantity,
           unitPrice: i.unitPrice,
           totalPrice: i.totalPrice,
@@ -255,7 +320,6 @@ router.post(
 
       res.status(201).json({ sale, invoice });
     } catch (err) {
-      // Restore stock if sale/invoice creation failed after decrement
       for (const d of decremented) {
         await Product.findByIdAndUpdate(d.prodId, { $inc: { stockQuantity: d.qty } });
       }

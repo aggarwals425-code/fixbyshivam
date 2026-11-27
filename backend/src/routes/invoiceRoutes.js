@@ -7,6 +7,7 @@ import { protect } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { getOrCreateSettings } from './settingsRoutes.js';
 import { computeTotals, computePaymentState } from '../utils/billing.js';
+import { buildTokenSearchFilter } from '../utils/search.js';
 
 const router = express.Router();
 
@@ -17,14 +18,17 @@ router.get(
     const { search = '', invoiceType = '', paymentStatus = '' } = req.query;
     const filter = {};
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { invoiceNumber: regex },
-        { customerPhone: regex },
-        { customerName: regex },
-        { referenceCode: regex },
-      ];
+    const searchFilter = buildTokenSearchFilter(search, [
+      'invoiceNumber',
+      'customerPhone',
+      'customerName',
+      'referenceCode',
+      'items.title',
+      'items.description',
+      'notes',
+    ]);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
 
     if (invoiceType && invoiceType !== 'All') {

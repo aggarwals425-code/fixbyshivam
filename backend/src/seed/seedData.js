@@ -308,8 +308,11 @@ export async function runSeed() {
 
     const items = cfg.lines.map((l) => ({
       product: l.product._id,
+      isCustom: false,
       productId: l.product.productId,
       productName: l.product.name,
+      brand: l.product.brand || '',
+      model: l.product.model || '',
       quantity: l.quantity,
       unitPrice: l.product.sellingPrice,
       purchasePrice: l.product.purchasePrice,
@@ -359,7 +362,7 @@ export async function runSeed() {
       customerAddress: cfg.customer.address,
       items: items.map((i) => ({
         title: i.productName,
-        description: i.productId,
+        description: [i.brand, i.model, i.productId].filter(Boolean).join(' • '),
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         totalPrice: i.totalPrice,
@@ -409,8 +412,8 @@ export async function runSeed() {
       problemDescription: 'Cracked OLED display and True Tone calibration needed',
       serviceDetails: 'Replaced original OLED assembly & transferred True Tone IC',
       partsUsed: 'iPhone 14 Pro OLED Display Module',
-      repairCharges: 1500,
-      partsCost: 11500,
+      repairCharges: 13000,
+      partsCost: 0,
       discount: 500,
       gstRate: 18,
       advancePayment: 5000,
@@ -430,8 +433,8 @@ export async function runSeed() {
       problemDescription: 'Charging port loose and fast charging not detecting',
       serviceDetails: 'Sub-board USB-C port replacement and ultrasonic cleaning',
       partsUsed: 'Galaxy S23 Original Charging Sub-board',
-      repairCharges: 800,
-      partsCost: 1400,
+      repairCharges: 2200,
+      partsCost: 0,
       discount: 0,
       gstRate: 18,
       advancePayment: 1000,
@@ -451,8 +454,8 @@ export async function runSeed() {
       problemDescription: 'Battery draining rapidly and swelling back panel',
       serviceDetails: 'Battery replacement and back adhesive reseal',
       partsUsed: 'BLP963 5000mAh Dual-Cell Battery',
-      repairCharges: 700,
-      partsCost: 1900,
+      repairCharges: 2600,
+      partsCost: 0,
       discount: 100,
       gstRate: 18,
       advancePayment: 1000,
@@ -472,8 +475,8 @@ export async function runSeed() {
       problemDescription: 'Dead motherboard after water spill',
       serviceDetails: 'Board-level PMIC inspection and liquid damage treatment',
       partsUsed: 'Pending PMIC Chip Order',
-      repairCharges: 1800,
-      partsCost: 1200,
+      repairCharges: 3000,
+      partsCost: 0,
       discount: 0,
       gstRate: 18,
       advancePayment: 500,
@@ -493,8 +496,8 @@ export async function runSeed() {
       problemDescription: 'Rear main camera lens glass shattered & OIS blurry',
       serviceDetails: 'Diagnostic check on camera module focus motor',
       partsUsed: '',
-      repairCharges: 600,
-      partsCost: 900,
+      repairCharges: 1500,
+      partsCost: 0,
       discount: 0,
       gstRate: 18,
       advancePayment: 0,
@@ -514,8 +517,8 @@ export async function runSeed() {
       problemDescription: 'Speaker crackling during calls',
       serviceDetails: 'Ear speaker mesh replacement queued',
       partsUsed: 'Pixel 7a Earpiece Speaker',
-      repairCharges: 650,
-      partsCost: 550,
+      repairCharges: 1200,
+      partsCost: 0,
       discount: 0,
       gstRate: 18,
       advancePayment: 500,
@@ -569,28 +572,25 @@ export async function runSeed() {
       invoiceNumber,
     });
 
+    const repairDetails = [
+      cfg.serviceDetails || cfg.problemDescription,
+      cfg.partsUsed ? `Parts Used: ${cfg.partsUsed}` : '',
+      cfg.imeiNumber ? `IMEI: ${cfg.imeiNumber}` : '',
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
     const items = [
       {
-        title: `${cfg.mobileBrand} ${cfg.mobileModel} — Repair Service`,
-        description: cfg.serviceDetails || cfg.problemDescription,
+        title: `${cfg.mobileBrand} ${cfg.mobileModel} — Mobile Repair Service`,
+        description: repairDetails,
         quantity: 1,
-        unitPrice: cfg.repairCharges,
-        totalPrice: cfg.repairCharges,
+        unitPrice: totals.subtotal,
+        totalPrice: totals.subtotal,
         warranty: cfg.warranty,
         warrantyDuration: cfg.warrantyDuration,
       },
     ];
-    if (cfg.partsCost > 0) {
-      items.push({
-        title: cfg.partsUsed ? `Parts: ${cfg.partsUsed}` : 'Replacement Parts',
-        description: cfg.imeiNumber ? `IMEI: ${cfg.imeiNumber}` : 'Genuine Spare Component',
-        quantity: 1,
-        unitPrice: cfg.partsCost,
-        totalPrice: cfg.partsCost,
-        warranty: cfg.warranty,
-        warrantyDuration: cfg.warrantyDuration,
-      });
-    }
 
     const invoice = await Invoice.create({
       invoiceNumber,

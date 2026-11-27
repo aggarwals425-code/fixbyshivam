@@ -65,7 +65,7 @@ export default function RecordPaymentModal({ open, onClose, invoice, onSuccess }
       <form onSubmit={handleSubmit}>
         <div
           style={{
-            background: '#f8fafc',
+            background: 'var(--surface-muted)',
             border: '1px solid var(--border)',
             borderRadius: 10,
             padding: 12,

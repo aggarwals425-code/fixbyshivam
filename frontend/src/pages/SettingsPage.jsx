@@ -111,6 +111,46 @@ export default function SettingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div className="card">
         <div className="card-header">
+          <h3 className="card-title">Live Invoice Header Preview</h3>
+        </div>
+        <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 12,
+              background: '#000000',
+              border: '1px solid var(--border)',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src={shopForm.logoDataUrl || '/logo.jpg'}
+              alt="Shop Logo"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          </div>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>{shopForm.shopName || 'Your Shop Name'}</div>
+            {shopForm.tagline && <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{shopForm.tagline}</div>}
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {[shopForm.phone || 'Phone not set', shopForm.email].filter(Boolean).join(' • ')}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {shopForm.address || 'Shop address not set yet — enter it below and click Save'}
+            </div>
+            {shopForm.gstin && <div style={{ fontSize: 12, fontWeight: 600 }}>GSTIN: {shopForm.gstin}</div>}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
           <h3 className="card-title">Shop Branding & Invoice Configuration</h3>
         </div>
         <div className="card-body">

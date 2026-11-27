@@ -167,7 +167,7 @@ export default function ProductsPage() {
             <input
               type="text"
               className="form-control"
-              placeholder="Search name, brand, model, or product ID..."
+              placeholder="Search product name, phone model (e.g. iPhone 15), brand, or ID..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

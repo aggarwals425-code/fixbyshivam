@@ -3,12 +3,12 @@ import mongoose from 'mongoose';
 const settingsSchema = new mongoose.Schema(
   {
     key: { type: String, default: 'shop_settings', unique: true },
-    shopName: { type: String, required: true, default: 'Shivam Mobile & Repair Hub' },
-    tagline: { type: String, default: 'Genuine Accessories & Expert Smartphone Care' },
-    phone: { type: String, default: '+91 98765 43210' },
-    email: { type: String, default: 'billing@shivammobile.in' },
-    address: { type: String, default: 'Shop 14, Tech Plaza, MG Road, Pune - 411001' },
-    gstin: { type: String, default: '27AABCS1429B1Z5' },
+    shopName: { type: String, required: true, default: 'Shivam Mobile Solutions' },
+    tagline: { type: String, default: 'Mobile Accessories & Repair Studio' },
+    phone: { type: String, default: '' },
+    email: { type: String, default: '' },
+    address: { type: String, default: '' },
+    gstin: { type: String, default: '' },
     defaultGstRate: { type: Number, default: 18, min: 0, max: 28 },
     lowStockThreshold: { type: Number, default: 5, min: 1 },
     currencySymbol: { type: String, default: '₹' },

@@ -7,6 +7,7 @@ import Invoice from '../models/Invoice.js';
 import { getNextCode } from '../models/Counter.js';
 import { protect } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
+import { buildTokenSearchFilter } from '../utils/search.js';
 
 const router = express.Router();
 
@@ -51,9 +52,9 @@ router.get(
     const { search = '', sortBy = 'dateAdded', order = 'desc' } = req.query;
     const filter = {};
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [{ name: regex }, { phone: regex }, { customerId: regex }, { email: regex }];
+    const searchFilter = buildTokenSearchFilter(search, ['name', 'phone', 'customerId', 'email']);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
 
     const sortField = ['name', 'dateAdded', 'customerId', 'createdAt'].includes(sortBy)

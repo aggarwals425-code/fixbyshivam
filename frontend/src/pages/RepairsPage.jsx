@@ -33,8 +33,7 @@ const emptyRepairForm = {
   problemDescription: '',
   serviceDetails: '',
   partsUsed: '',
-  repairCharges: '0',
-  partsCost: '0',
+  repairAmount: '0',
   discount: '0',
   gstRate: '18',
   advancePayment: '0',
@@ -97,9 +96,7 @@ export default function RepairsPage() {
   }, [searchParams]);
 
   const calc = useMemo(() => {
-    const charges = Math.max(0, Number(form.repairCharges || 0));
-    const parts = Math.max(0, Number(form.partsCost || 0));
-    const subtotal = charges + parts;
+    const subtotal = Math.max(0, Number(form.repairAmount || 0));
     const disc = Math.max(0, Number(form.discount || 0));
     const taxable = Math.max(0, subtotal - disc);
     const gst = (taxable * Math.max(0, Number(form.gstRate || 0))) / 100;
@@ -132,8 +129,7 @@ export default function RepairsPage() {
       problemDescription: r.problemDescription,
       serviceDetails: r.serviceDetails || '',
       partsUsed: r.partsUsed || '',
-      repairCharges: String(r.repairCharges),
-      partsCost: String(r.partsCost),
+      repairAmount: String((r.repairCharges || 0) + (r.partsCost || 0)),
       discount: String(r.discount || 0),
       gstRate: String(r.gstRate || 0),
       advancePayment: String(r.advancePayment || 0),
@@ -153,7 +149,7 @@ export default function RepairsPage() {
       return;
     }
     if (calc.disc > calc.subtotal) {
-      toast.error('Discount cannot exceed total charges + parts cost');
+      toast.error('Discount cannot exceed repair amount');
       return;
     }
     if (!editing && calc.paid > calc.total) {
@@ -171,8 +167,7 @@ export default function RepairsPage() {
           problemDescription: form.problemDescription,
           serviceDetails: form.serviceDetails,
           partsUsed: form.partsUsed,
-          repairCharges: Number(form.repairCharges || 0),
-          partsCost: Number(form.partsCost || 0),
+          repairAmount: Number(form.repairAmount || 0),
           discount: Number(form.discount || 0),
           gstRate: Number(form.gstRate || 0),
           expectedDeliveryDate: form.expectedDeliveryDate || null,
@@ -186,8 +181,7 @@ export default function RepairsPage() {
           customerId: customerMode === 'existing' ? selectedCustomerId : undefined,
           newCustomer: customerMode === 'new' ? newCustomer : undefined,
           ...form,
-          repairCharges: Number(form.repairCharges || 0),
-          partsCost: Number(form.partsCost || 0),
+          repairAmount: Number(form.repairAmount || 0),
           discount: Number(form.discount || 0),
           gstRate: Number(form.gstRate || 0),
           advancePayment: Number(form.advancePayment || 0),
@@ -456,26 +450,15 @@ export default function RepairsPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Repair Charges ({symbol}) *</label>
+              <label className="form-label">Total Repair Price ({symbol}) *</label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 className="form-control"
-                value={form.repairCharges}
-                onChange={(e) => setForm({ ...form, repairCharges: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Parts Cost ({symbol}) *</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className="form-control"
-                value={form.partsCost}
-                onChange={(e) => setForm({ ...form, partsCost: e.target.value })}
+                placeholder="Combined repair & parts price"
+                value={form.repairAmount}
+                onChange={(e) => setForm({ ...form, repairAmount: e.target.value })}
                 required
               />
             </div>
@@ -575,7 +558,7 @@ export default function RepairsPage() {
 
           <div
             style={{
-              background: '#f8fafc',
+              background: 'var(--surface-muted)',
               border: '1px solid var(--border)',
               borderRadius: 10,
               padding: 14,
@@ -587,7 +570,7 @@ export default function RepairsPage() {
             }}
           >
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Charges + Parts: <strong>{formatCurrency(calc.subtotal, symbol)}</strong> • GST:{' '}
+              Repair Amount: <strong>{formatCurrency(calc.subtotal, symbol)}</strong> • GST:{' '}
               <strong>{formatCurrency(calc.gst, symbol)}</strong>
             </div>
             <div style={{ textAlign: 'right' }}>

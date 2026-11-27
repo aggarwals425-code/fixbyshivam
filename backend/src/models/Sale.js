@@ -2,12 +2,15 @@ import mongoose from 'mongoose';
 
 const saleItemSchema = new mongoose.Schema(
   {
-    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: false },
+    isCustom: { type: Boolean, default: false },
     productId: { type: String, required: true },
-    productName: { type: String, required: true },
+    productName: { type: String, required: true, trim: true },
+    brand: { type: String, trim: true, default: '' },
+    model: { type: String, trim: true, default: '' },
     quantity: { type: Number, required: true, min: 1 },
     unitPrice: { type: Number, required: true, min: 0 },
-    purchasePrice: { type: Number, required: true, min: 0 },
+    purchasePrice: { type: Number, default: 0, min: 0 },
     totalPrice: { type: Number, required: true, min: 0 },
     warranty: { type: Boolean, default: false },
     warrantyDuration: { type: String, trim: true, default: '' },

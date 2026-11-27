@@ -14,9 +14,11 @@ import {
   Menu,
   X,
   Plus,
-  Smartphone,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,6 +35,7 @@ const navItems = [
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, settings, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -51,17 +54,13 @@ export default function Layout() {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
           <div className="brand-logo-box">
-            {settings?.logoDataUrl ? (
-              <img src={settings.logoDataUrl} alt="Logo" />
-            ) : (
-              <Smartphone size={20} />
-            )}
+            <img src={settings?.logoDataUrl || '/logo.jpg'} alt="Shivam Mobile Logo" />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="brand-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {settings?.shopName || 'Shivam Mobile Hub'}
+              {settings?.shopName || 'Shivam Mobile Solutions'}
             </div>
-            <div className="brand-sub">Smart Billing & Repair</div>
+            <div className="brand-sub">FixByShivam • Billing</div>
           </div>
           <button
             className="mobile-menu-btn"
@@ -123,6 +122,16 @@ export default function Layout() {
           </div>
 
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle color theme"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              <span className="hide-xs">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
             <button className="btn btn-secondary btn-sm" onClick={() => navigate('/repairs?new=1')}>
               <Wrench size={14} /> New Repair
             </button>

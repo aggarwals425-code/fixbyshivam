@@ -57,22 +57,29 @@ try {
   }
   console.log('MongoDB ready on 27017');
 
+  const localTestEnv = {
+    ...process.env,
+    NODE_ENV: 'development',
+    SMART_BILLING_MONGO_URI_DEV: 'mongodb://127.0.0.1:27017/shivam_billing_dev',
+  };
+
   console.log('Seeding development database...');
-  execSync('node src/seed/seedData.js', { cwd: backendDir, stdio: 'inherit' });
+  execSync('node src/seed/seedData.js', { cwd: backendDir, env: localTestEnv, stdio: 'inherit' });
 
   console.log('Starting Express API server...');
   serverProc = spawn('node', ['src/server.js'], {
     cwd: backendDir,
+    env: localTestEnv,
     stdio: 'inherit',
     windowsHide: true,
   });
   await waitForPort(5000);
 
   console.log('Running E2E API & business-logic verification...');
-  execSync('node tests/e2eVerify.js', { cwd: backendDir, stdio: 'inherit' });
+  execSync('node tests/e2eVerify.js', { cwd: backendDir, env: localTestEnv, stdio: 'inherit' });
 
   console.log('Re-seeding clean development dataset after test mutations...');
-  execSync('node src/seed/seedData.js', { cwd: backendDir, stdio: 'inherit' });
+  execSync('node src/seed/seedData.js', { cwd: backendDir, env: localTestEnv, stdio: 'inherit' });
 } finally {
   if (serverProc && !serverProc.killed) serverProc.kill();
   if (mongodProc && !mongodProc.killed) mongodProc.kill();

@@ -6,9 +6,9 @@ import {
   Download,
   Share2,
   CreditCard,
-  Smartphone,
   Copy,
   MessageCircle,
+  Settings as SettingsIcon,
 } from 'lucide-react';
 import api from '../api/client';
 import Modal from '../components/Modal';
@@ -119,6 +119,9 @@ export default function InvoiceDetailPage() {
           <button className="btn btn-primary" onClick={() => downloadInvoicePdf(invoice, settings, payments)}>
             <Download size={15} /> Download PDF
           </button>
+          <button className="btn btn-secondary" onClick={() => navigate('/settings')}>
+            <SettingsIcon size={15} /> Edit Shop Info
+          </button>
           <button className="btn btn-secondary" onClick={handleShare}>
             <Share2 size={15} /> Share
           </button>
@@ -132,7 +135,7 @@ export default function InvoiceDetailPage() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            borderBottom: '2px solid #0f172a',
+            borderBottom: '2px solid var(--text)',
             paddingBottom: 20,
             marginBottom: 20,
             gap: 16,
@@ -142,10 +145,11 @@ export default function InvoiceDetailPage() {
           <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
             <div
               style={{
-                width: 56,
-                height: 56,
+                width: 60,
+                height: 60,
                 borderRadius: 12,
-                background: '#0f172a',
+                background: '#000000',
+                border: '1px solid var(--border)',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',
@@ -154,29 +158,29 @@ export default function InvoiceDetailPage() {
                 flexShrink: 0,
               }}
             >
-              {settings.logoDataUrl ? (
-                <img src={settings.logoDataUrl} alt="Shop Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                <Smartphone size={28} />
-              )}
+              <img
+                src={settings.logoDataUrl || '/logo.jpg'}
+                alt="Shop Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: 21, fontWeight: 800, color: '#0f172a' }}>
-                {settings.shopName || 'Shivam Mobile & Repair Hub'}
+              <h2 style={{ margin: 0, fontSize: 21, fontWeight: 800, color: 'var(--text)' }}>
+                {settings.shopName || 'Shivam Mobile Solutions'}
               </h2>
-              {settings.tagline && <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{settings.tagline}</div>}
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+              {settings.tagline && <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>{settings.tagline}</div>}
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                 {[settings.phone, settings.email].filter(Boolean).join(' • ')}
               </div>
-              {settings.address && <div style={{ fontSize: 12, color: '#64748b' }}>{settings.address}</div>}
-              {settings.gstin && <div style={{ fontSize: 12, fontWeight: 600, color: '#334155', marginTop: 2 }}>GSTIN: {settings.gstin}</div>}
+              {settings.address && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{settings.address}</div>}
+              {settings.gstin && <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginTop: 2 }}>GSTIN: {settings.gstin}</div>}
             </div>
           </div>
 
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: '#4f46e5' }}>TAX INVOICE</div>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--primary)' }}>TAX INVOICE</div>
             <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{invoice.invoiceNumber}</div>
-            <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>Date: {formatDate(invoice.invoiceDate)}</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>Date: {formatDate(invoice.invoiceDate)}</div>
             <div style={{ marginTop: 6 }}>
               <span className={paymentBadgeClass(invoice.paymentStatus)}>{invoice.paymentStatus}</span>
             </div>
@@ -185,20 +189,20 @@ export default function InvoiceDetailPage() {
 
         {/* Customer & Invoice Info */}
         <div className="grid-2" style={{ marginBottom: 24 }}>
-          <div style={{ padding: 14, borderRadius: 10, background: '#f8fafc', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: 6 }}>
+          <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
               Billed To
             </div>
             <div style={{ fontWeight: 700, fontSize: 15 }}>
-              {invoice.customerName} <span style={{ fontWeight: 500, color: '#64748b', fontSize: 12.5 }}>({invoice.customerCode})</span>
+              {invoice.customerName} <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: 12.5 }}>({invoice.customerCode})</span>
             </div>
             <div style={{ fontSize: 13, marginTop: 4 }}>Phone: {invoice.customerPhone}</div>
             {invoice.customerEmail && <div style={{ fontSize: 13 }}>Email: {invoice.customerEmail}</div>}
             {invoice.customerAddress && <div style={{ fontSize: 13 }}>Address: {invoice.customerAddress}</div>}
           </div>
 
-          <div style={{ padding: 14, borderRadius: 10, background: '#f8fafc', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: 6 }}>
+          <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
               Order Information
             </div>
             <div style={{ fontSize: 13 }}>
@@ -335,7 +339,7 @@ export default function InvoiceDetailPage() {
         {/* Terms */}
         {settings.invoiceTerms && (
           <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 14, fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'pre-line' }}>
-            <strong style={{ color: '#334155', display: 'block', marginBottom: 4 }}>Terms & Conditions:</strong>
+            <strong style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Terms & Conditions:</strong>
             {settings.invoiceTerms}
           </div>
         )}
@@ -346,7 +350,7 @@ export default function InvoiceDetailPage() {
       <Modal open={shareOpen} onClose={() => setShareOpen(false)} title={`Share Invoice ${invoice.invoiceNumber}`}>
         <pre
           style={{
-            background: '#f8fafc',
+            background: 'var(--surface-muted)',
             border: '1px solid var(--border)',
             borderRadius: 8,
             padding: 14,

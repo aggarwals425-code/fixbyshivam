@@ -57,7 +57,7 @@ export default function InvoicesPage() {
             <input
               type="text"
               className="form-control"
-              placeholder="Search by invoice number or customer phone..."
+              placeholder="Search invoice #, customer phone, product name, or phone model..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

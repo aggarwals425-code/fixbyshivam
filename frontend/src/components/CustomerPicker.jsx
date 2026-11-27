@@ -28,11 +28,11 @@ export default function CustomerPicker({
         border: '1px solid var(--border)',
         borderRadius: 10,
         padding: 14,
-        background: '#fafbff',
+        background: 'var(--surface-subtle)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>Customer Details</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Customer Details</span>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
             type="button"

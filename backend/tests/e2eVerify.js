@@ -25,7 +25,14 @@ async function run() {
   const unauth = await req('/customers');
   assert.equal(unauth.status, 401);
 
-  // 3. Login as seeded owner
+  // 3. Login as seeded owner (both /api/auth/login and /auth/login)
+  const loginNoPrefix = await fetch('http://127.0.0.1:5000/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'owner@shivammobile.in', password: 'Admin@123' }),
+  });
+  assert.equal(loginNoPrefix.status, 200);
+
   const login = await req('/auth/login', {
     method: 'POST',
     body: { email: 'owner@shivammobile.in', password: 'Admin@123' },
@@ -136,7 +143,7 @@ async function run() {
   });
   assert.equal(dupPay.status, 409);
 
-  // 10. Mobile Repair Order + Status Update
+  // 10. Mobile Repair Order (single total repairAmount) + Status Update
   const repRes = await req('/repairs', {
     method: 'POST',
     token,
@@ -146,8 +153,8 @@ async function run() {
       mobileModel: 'Galaxy A55',
       imeiNumber: '351234567890123',
       problemDescription: 'Screen replacement',
-      repairCharges: 1000,
-      partsCost: 3000,
+      partsUsed: 'Original AMOLED Display',
+      repairAmount: 4000,
       discount: 0,
       gstRate: 0,
       advancePayment: 1500,
@@ -160,6 +167,8 @@ async function run() {
   assert.equal(repRes.data.repair.totalAmount, 4000);
   assert.equal(repRes.data.repair.remainingPayment, 2500);
   assert.equal(repRes.data.repair.paymentStatus, 'Partial');
+  assert.equal(repRes.data.invoice.items.length, 1);
+  assert.equal(repRes.data.invoice.items[0].totalPrice, 4000);
 
   const statusPatch = await req(`/repairs/${repRes.data.repair._id}/status`, {
     method: 'PATCH',
@@ -181,7 +190,47 @@ async function run() {
   assert.ok(analytics.data.profitSummary.combinedEstimatedProfit > 0);
   assert.ok(analytics.data.bestSellingProducts.length > 0);
 
-  console.log('ALL 12 E2E API & BUSINESS LOGIC CHECKS PASSED!');
+  // 13. Custom/manual product sale without pre-added inventory + search by phone model & product name
+  const customSale = await req('/sales', {
+    method: 'POST',
+    token,
+    body: {
+      customerId: createdCust.data._id,
+      items: [
+        {
+          isCustom: true,
+          productName: 'Matte Privacy Glass',
+          brand: 'ESR',
+          model: 'iPhone 15 Pro Max',
+          quantity: 1,
+          unitPrice: 799,
+          warranty: true,
+          warrantyDuration: '30 Days',
+        },
+      ],
+      discount: 0,
+      gstRate: 0,
+      paymentStatus: 'Paid',
+      paymentMethod: 'Cash',
+    },
+  });
+  assert.equal(customSale.status, 201);
+  assert.equal(customSale.data.sale.items[0].isCustom, true);
+  assert.equal(customSale.data.sale.items[0].model, 'iPhone 15 Pro Max');
+
+  const searchSaleByModel = await req('/sales?search=iPhone%2015%20Privacy', { token });
+  assert.equal(searchSaleByModel.status, 200);
+  assert.ok(searchSaleByModel.data.some((s) => s._id === customSale.data.sale._id));
+
+  const searchProdByToken = await req('/products?search=Spigen%20iPhone%2015', { token });
+  assert.equal(searchProdByToken.status, 200);
+  assert.ok(searchProdByToken.data.length >= 1);
+
+  const searchInvByModel = await req('/invoices?search=Galaxy%20A55', { token });
+  assert.equal(searchInvByModel.status, 200);
+  assert.ok(searchInvByModel.data.length >= 1);
+
+  console.log('ALL 13 E2E API & BUSINESS LOGIC CHECKS PASSED!');
 }
 
 run().catch((err) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Plus, Trash2, FileText, CreditCard, ShoppingBag } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Search, Plus, Trash2, FileText, CreditCard, ShoppingBag, PackageSearch, PenLine, Check } from 'lucide-react';
 import api from '../api/client';
 import Modal from '../components/Modal';
 import CustomerPicker from '../components/CustomerPicker';
@@ -9,18 +9,53 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency, formatDate, getErrorMessage, paymentBadgeClass, toInputDate } from '../utils/format';
 
-const newLineItem = () => ({
+const newCustomLineItem = () => ({
+  isCustom: true,
   productId: '',
+  productName: '',
+  brand: '',
+  model: '',
   quantity: 1,
-  unitPrice: 0,
+  unitPrice: '',
+  purchasePrice: '',
+  saveToInventory: false,
   warranty: false,
   warrantyDuration: '',
+  itemSearch: '',
 });
+
+const newInventoryLineItem = () => ({
+  isCustom: false,
+  productId: '',
+  productName: '',
+  brand: '',
+  model: '',
+  quantity: 1,
+  unitPrice: 0,
+  purchasePrice: 0,
+  saveToInventory: false,
+  warranty: false,
+  warrantyDuration: '',
+  itemSearch: '',
+});
+
+function matchesProductTokens(product, query) {
+  const terms = String(query || '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (terms.length === 0) return true;
+  const haystack = [product.name, product.model, product.brand, product.category, product.productId, product.description]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return terms.every((t) => haystack.includes(t));
+}
 
 export default function ProductSalesPage() {
   const { settings } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const symbol = settings?.currencySymbol || '₹';
 
@@ -38,7 +73,7 @@ export default function ProductSalesPage() {
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', email: '', address: '' });
   const [saleDate, setSaleDate] = useState(toInputDate());
-  const [items, setItems] = useState([newLineItem()]);
+  const [items, setItems] = useState([newCustomLineItem()]);
   const [discount, setDiscount] = useState('0');
   const [gstRate, setGstRate] = useState(String(settings?.defaultGstRate ?? 18));
   const [paymentStatus, setPaymentStatus] = useState('Paid');
@@ -108,7 +143,7 @@ export default function ProductSalesPage() {
     setSelectedCustomerId('');
     setNewCustomer({ name: '', phone: '', email: '', address: '' });
     setSaleDate(toInputDate());
-    setItems([newLineItem()]);
+    setItems([newCustomLineItem()]);
     setDiscount('0');
     setGstRate(String(settings?.defaultGstRate ?? 18));
     setPaymentStatus('Paid');
@@ -123,11 +158,35 @@ export default function ProductSalesPage() {
       prev.map((row, i) => {
         if (i !== idx) return row;
         const next = { ...row, ...patch };
-        if (patch.productId !== undefined) {
+        if (patch.productId !== undefined && !next.isCustom) {
           const prod = productMap.get(patch.productId);
           next.unitPrice = prod ? prod.sellingPrice : 0;
+          next.productName = prod ? prod.name : '';
+          next.brand = prod ? prod.brand : '';
+          next.model = prod ? prod.model : '';
         }
         return next;
+      })
+    );
+  };
+
+  const switchRowMode = (idx, toCustom) => {
+    setItems((prev) =>
+      prev.map((row, i) => {
+        if (i !== idx) return row;
+        return toCustom
+          ? {
+              ...newCustomLineItem(),
+              quantity: row.quantity || 1,
+              warranty: row.warranty,
+              warrantyDuration: row.warrantyDuration,
+            }
+          : {
+              ...newInventoryLineItem(),
+              quantity: row.quantity || 1,
+              warranty: row.warranty,
+              warrantyDuration: row.warrantyDuration,
+            };
       })
     );
   };
@@ -138,15 +197,33 @@ export default function ProductSalesPage() {
       toast.error('Please select a customer');
       return;
     }
-    if (items.some((i) => !i.productId || Number(i.quantity) < 1)) {
-      toast.error('Every item row must have a product and quantity >= 1');
-      return;
+
+    for (const i of items) {
+      if (Number(i.quantity) < 1) {
+        toast.error('Quantity must be at least 1 for every item');
+        return;
+      }
+      if (i.isCustom) {
+        if (!i.productName.trim()) {
+          toast.error('Please enter a product name for each custom product');
+          return;
+        }
+        if (i.unitPrice === '' || Number(i.unitPrice) < 0) {
+          toast.error(`Please enter a valid price for "${i.productName}"`);
+          return;
+        }
+      } else if (!i.productId) {
+        toast.error('Please select a product from inventory or switch the row to Manual Entry');
+        return;
+      }
     }
 
-    // Client-side stock precheck
+    // Client-side stock precheck for inventory items
     const qtyTotals = new Map();
     for (const line of items) {
-      qtyTotals.set(line.productId, (qtyTotals.get(line.productId) || 0) + Number(line.quantity));
+      if (!line.isCustom && line.productId) {
+        qtyTotals.set(line.productId, (qtyTotals.get(line.productId) || 0) + Number(line.quantity));
+      }
     }
     for (const [pid, qty] of qtyTotals.entries()) {
       const prod = productMap.get(pid);
@@ -171,13 +248,29 @@ export default function ProductSalesPage() {
         customerId: customerMode === 'existing' ? selectedCustomerId : undefined,
         newCustomer: customerMode === 'new' ? newCustomer : undefined,
         saleDate,
-        items: items.map((l) => ({
-          productId: l.productId,
-          quantity: Number(l.quantity),
-          unitPrice: Number(l.unitPrice),
-          warranty: l.warranty,
-          warrantyDuration: l.warrantyDuration,
-        })),
+        items: items.map((l) =>
+          l.isCustom
+            ? {
+                isCustom: true,
+                productName: l.productName.trim(),
+                brand: l.brand.trim(),
+                model: l.model.trim(),
+                quantity: Number(l.quantity),
+                unitPrice: Number(l.unitPrice),
+                purchasePrice: Number(l.purchasePrice || 0),
+                saveToInventory: Boolean(l.saveToInventory),
+                warranty: l.warranty,
+                warrantyDuration: l.warrantyDuration,
+              }
+            : {
+                isCustom: false,
+                productId: l.productId,
+                quantity: Number(l.quantity),
+                unitPrice: Number(l.unitPrice),
+                warranty: l.warranty,
+                warrantyDuration: l.warrantyDuration,
+              }
+        ),
         discount: Number(discount || 0),
         gstRate: Number(gstRate || 0),
         paymentStatus,
@@ -215,7 +308,7 @@ export default function ProductSalesPage() {
             <input
               type="text"
               className="form-control"
-              placeholder="Search Sale ID, invoice, customer, phone, or product..."
+              placeholder="Search Sale ID, invoice, customer, phone, product name, or phone model..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -266,7 +359,7 @@ export default function ProductSalesPage() {
                     <div className="empty-state">
                       <ShoppingBag size={32} />
                       <h4>No product sales yet</h4>
-                      <p>Create a multi-product sale to automatically update stock and generate an invoice.</p>
+                      <p>Create a multi-product sale (manual entry or inventory) to generate an invoice.</p>
                     </div>
                   </td>
                 </tr>
@@ -284,8 +377,13 @@ export default function ProductSalesPage() {
                     </td>
                     <td>
                       {s.items.map((item, idx) => (
-                        <div key={idx} style={{ fontSize: 13 }}>
+                        <div key={idx} style={{ fontSize: 13, marginBottom: idx < s.items.length - 1 ? 4 : 0 }}>
                           <strong>{item.productName}</strong> × {item.quantity}
+                          {(item.brand || item.model) && (
+                            <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginLeft: 6 }}>
+                              ({[item.brand, item.model].filter(Boolean).join(' • ')})
+                            </span>
+                          )}
                           {item.warranty && (
                             <span className="badge badge-primary" style={{ marginLeft: 6, fontSize: 10 }}>
                               {item.warrantyDuration || 'Warranty'}
@@ -354,84 +452,252 @@ export default function ProductSalesPage() {
           </div>
 
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
               <strong style={{ fontSize: 13.5 }}>Products ({items.length})</strong>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setItems([...items, newLineItem()])}>
-                <Plus size={14} /> Add Product Row
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setItems([...items, newCustomLineItem()])}>
+                  <PenLine size={14} /> + Add Custom Product
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setItems([...items, newInventoryLineItem()])}>
+                  <PackageSearch size={14} /> + Pick from Inventory
+                </button>
+              </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {items.map((line, idx) => {
-                const selectedProd = productMap.get(line.productId);
+                const selectedProd = !line.isCustom ? productMap.get(line.productId) : null;
                 const lineTotal = Number(line.unitPrice || 0) * Number(line.quantity || 0);
+                const matchingInventory = !line.isCustom
+                  ? products.filter((p) => matchesProductTokens(p, line.itemSearch))
+                  : [];
+
                 return (
                   <div
                     key={idx}
                     style={{
                       border: '1px solid var(--border)',
                       borderRadius: 10,
-                      padding: 12,
-                      background: '#fff',
+                      padding: 13,
+                      background: 'var(--surface-muted)',
                     }}
                   >
-                    <div className="form-grid" style={{ gridTemplateColumns: '2fr 0.8fr 1fr 1fr auto', gap: 10, alignItems: 'end' }}>
-                      <div className="form-group">
-                        <label className="form-label">Product *</label>
-                        <select
-                          className="form-control"
-                          value={line.productId}
-                          onChange={(e) => updateItem(idx, { productId: e.target.value })}
-                          required
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${line.isCustom ? 'btn-primary' : 'btn-secondary'}`}
+                          onClick={() => switchRowMode(idx, true)}
                         >
-                          <option value="">-- Select product --</option>
-                          {products.map((p) => (
-                            <option key={p._id} value={p._id} disabled={p.stockQuantity === 0}>
-                              {p.name} ({p.brand}) — Stock: {p.stockQuantity} — {formatCurrency(p.sellingPrice, symbol)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">Qty *</label>
-                        <input
-                          type="number"
-                          min="1"
-                          max={selectedProd ? selectedProd.stockQuantity : undefined}
-                          className="form-control"
-                          value={line.quantity}
-                          onChange={(e) => updateItem(idx, { quantity: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">Unit Price</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="form-control"
-                          value={line.unitPrice}
-                          onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">Line Total</label>
-                        <input type="text" className="form-control tabular" value={formatCurrency(lineTotal, symbol)} readOnly />
+                          <PenLine size={13} /> Manual Entry
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${!line.isCustom ? 'btn-primary' : 'btn-secondary'}`}
+                          onClick={() => switchRowMode(idx, false)}
+                        >
+                          <PackageSearch size={13} /> Search Inventory
+                        </button>
                       </div>
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="btn btn-ghost btn-sm"
                         style={{ color: 'var(--danger)' }}
                         disabled={items.length === 1}
                         onClick={() => setItems(items.filter((_, i) => i !== idx))}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={15} /> Remove
                       </button>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
+                    {line.isCustom ? (
+                      <div className="form-grid" style={{ gridTemplateColumns: '2fr 1.2fr 1.2fr', gap: 10 }}>
+                        <div className="form-group">
+                          <label className="form-label">Product Name *</label>
+                          <input
+                            type="text"
+                            className="form-control"
+                            placeholder="e.g. Tempered Glass, Back Cover, Type-C Cable"
+                            value={line.productName}
+                            onChange={(e) => updateItem(idx, { productName: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Phone Model (optional)</label>
+                          <input
+                            type="text"
+                            className="form-control"
+                            placeholder="e.g. iPhone 15, Galaxy S24"
+                            value={line.model}
+                            onChange={(e) => updateItem(idx, { model: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Brand (optional)</label>
+                          <input
+                            type="text"
+                            className="form-control"
+                            placeholder="e.g. Apple, Spigen"
+                            value={line.brand}
+                            onChange={(e) => updateItem(idx, { brand: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Quantity *</label>
+                          <input
+                            type="number"
+                            min="1"
+                            className="form-control"
+                            value={line.quantity}
+                            onChange={(e) => updateItem(idx, { quantity: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Selling Price ({symbol}) *</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            className="form-control"
+                            placeholder="0.00"
+                            value={line.unitPrice}
+                            onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Line Total</label>
+                          <input type="text" className="form-control tabular" value={formatCurrency(lineTotal, symbol)} readOnly />
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div className="form-grid" style={{ gridTemplateColumns: '2fr 0.7fr 1fr 1fr', gap: 10, alignItems: 'end' }}>
+                          <div className="form-group">
+                            <label className="form-label">Search Product by Name or Phone Model *</label>
+                            <div className="search-box" style={{ maxWidth: '100%' }}>
+                              <Search size={15} />
+                              <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Type product name or phone model (e.g. iPhone 15, S24, Charger)..."
+                                value={line.itemSearch}
+                                onChange={(e) => updateItem(idx, { itemSearch: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Qty *</label>
+                            <input
+                              type="number"
+                              min="1"
+                              max={selectedProd ? selectedProd.stockQuantity : undefined}
+                              className="form-control"
+                              value={line.quantity}
+                              onChange={(e) => updateItem(idx, { quantity: e.target.value })}
+                              required
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Unit Price</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              className="form-control"
+                              value={line.unitPrice}
+                              onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
+                              required
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Line Total</label>
+                            <input type="text" className="form-control tabular" value={formatCurrency(lineTotal, symbol)} readOnly />
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            maxHeight: 155,
+                            overflowY: 'auto',
+                            border: '1px solid var(--border)',
+                            borderRadius: 8,
+                            background: 'var(--surface)',
+                          }}
+                        >
+                          {matchingInventory.length === 0 ? (
+                            <div style={{ padding: '10px 12px', fontSize: 12.5, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                              <span>No inventory match for &ldquo;{line.itemSearch}&rdquo;</span>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() =>
+                                  updateItem(idx, {
+                                    isCustom: true,
+                                    productId: '',
+                                    productName: line.itemSearch.trim(),
+                                    unitPrice: '',
+                                  })
+                                }
+                              >
+                                Add &ldquo;{line.itemSearch.trim() || 'Item'}&rdquo; Manually
+                              </button>
+                            </div>
+                          ) : (
+                            matchingInventory.map((p) => {
+                              const isSelected = line.productId === p._id;
+                              const outOfStock = p.stockQuantity === 0;
+                              return (
+                                <button
+                                  key={p._id}
+                                  type="button"
+                                  disabled={outOfStock}
+                                  onClick={() => updateItem(idx, { productId: p._id })}
+                                  style={{
+                                    width: '100%',
+                                    textAlign: 'left',
+                                    padding: '8px 12px',
+                                    border: 'none',
+                                    borderBottom: '1px solid var(--border)',
+                                    background: isSelected ? 'var(--primary-soft)' : 'transparent',
+                                    color: 'var(--text)',
+                                    cursor: outOfStock ? 'not-allowed' : 'pointer',
+                                    opacity: outOfStock ? 0.5 : 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 10,
+                                    fontFamily: 'inherit',
+                                  }}
+                                >
+                                  <div>
+                                    <div style={{ fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                      {isSelected && <Check size={14} color="var(--primary)" />}
+                                      {p.name}
+                                    </div>
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                                      {p.brand} {p.model ? `• Model: ${p.model}` : ''} • {p.productId}
+                                    </div>
+                                  </div>
+                                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                    <div className="tabular" style={{ fontWeight: 700, fontSize: 13 }}>
+                                      {formatCurrency(p.sellingPrice, symbol)}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: outOfStock ? 'var(--danger)' : 'var(--success)' }}>
+                                      {outOfStock ? 'Out of stock' : `Stock: ${p.stockQuantity}`}
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, flexWrap: 'wrap' }}>
                       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer' }}>
                         <input
                           type="checkbox"
@@ -444,11 +710,21 @@ export default function ProductSalesPage() {
                         <input
                           type="text"
                           className="form-control"
-                          style={{ maxWidth: 240, padding: '6px 10px', fontSize: 12.5 }}
+                          style={{ maxWidth: 220, padding: '6px 10px', fontSize: 12.5 }}
                           placeholder="Duration (e.g. 6 Months, 1 Year)"
                           value={line.warrantyDuration}
                           onChange={(e) => updateItem(idx, { warrantyDuration: e.target.value })}
                         />
+                      )}
+                      {line.isCustom && (
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={line.saveToInventory}
+                            onChange={(e) => updateItem(idx, { saveToInventory: e.target.checked })}
+                          />
+                          Also save to Product List
+                        </label>
                       )}
                     </div>
                   </div>
@@ -508,7 +784,7 @@ export default function ProductSalesPage() {
 
           <div
             style={{
-              background: '#f8fafc',
+              background: 'var(--surface-muted)',
               border: '1px solid var(--border)',
               borderRadius: 10,
               padding: 14,

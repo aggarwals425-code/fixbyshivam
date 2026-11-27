@@ -3,6 +3,7 @@ import Product, { PRODUCT_CATEGORIES } from '../models/Product.js';
 import { getNextCode } from '../models/Counter.js';
 import { protect } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
+import { buildTokenSearchFilter } from '../utils/search.js';
 
 const router = express.Router();
 
@@ -34,15 +35,16 @@ router.get(
     const { search = '', category = '', lowStock = '', sortBy = 'createdAt', order = 'desc' } = req.query;
     const filter = {};
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { name: regex },
-        { productId: regex },
-        { brand: regex },
-        { model: regex },
-        { category: regex },
-      ];
+    const searchFilter = buildTokenSearchFilter(search, [
+      'name',
+      'model',
+      'brand',
+      'category',
+      'productId',
+      'description',
+    ]);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
 
     if (category && category !== 'All') {

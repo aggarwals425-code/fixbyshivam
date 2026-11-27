@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "seed": "npm --prefix backend run seed",
+    "seed:admin": "npm --prefix backend run seed:admin",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:frontend": "npm --prefix frontend run build"

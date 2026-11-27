@@ -32,8 +32,8 @@ export default function ConfirmDialog({
             width: 42,
             height: 42,
             borderRadius: 10,
-            background: '#fee2e2',
-            color: '#dc2626',
+            background: 'var(--danger-soft)',
+            color: 'var(--danger)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -43,7 +43,7 @@ export default function ConfirmDialog({
           <AlertTriangle size={22} />
         </div>
         <div>
-          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: '#334155' }}>{message}</p>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' }}>{message}</p>
         </div>
       </div>
     </Modal>

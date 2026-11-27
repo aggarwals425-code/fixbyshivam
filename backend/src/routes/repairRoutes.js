@@ -7,33 +7,30 @@ import { protect } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { findOrCreateCustomer } from './customerRoutes.js';
 import { computeTotals, computePaymentState, round2 } from '../utils/billing.js';
+import { buildTokenSearchFilter } from '../utils/search.js';
 
 const router = express.Router();
 
 function buildRepairInvoiceItems(repair) {
-  const items = [
+  const details = [
+    repair.serviceDetails || repair.problemDescription,
+    repair.partsUsed ? `Parts Used: ${repair.partsUsed}` : '',
+    repair.imeiNumber ? `IMEI: ${repair.imeiNumber}` : '',
+  ]
+    .filter(Boolean)
+    .join(' • ');
+
+  return [
     {
-      title: `${repair.mobileBrand} ${repair.mobileModel} — Repair Service`,
-      description: repair.serviceDetails || repair.problemDescription,
+      title: `${repair.mobileBrand} ${repair.mobileModel} — Mobile Repair Service`,
+      description: details,
       quantity: 1,
-      unitPrice: repair.repairCharges,
-      totalPrice: repair.repairCharges,
+      unitPrice: repair.subtotal,
+      totalPrice: repair.subtotal,
       warranty: repair.warranty,
       warrantyDuration: repair.warrantyDuration,
     },
   ];
-  if (repair.partsCost > 0) {
-    items.push({
-      title: repair.partsUsed ? `Parts: ${repair.partsUsed}` : 'Replacement Parts',
-      description: repair.imeiNumber ? `IMEI: ${repair.imeiNumber}` : 'Repair Component',
-      quantity: 1,
-      unitPrice: repair.partsCost,
-      totalPrice: repair.partsCost,
-      warranty: repair.warranty,
-      warrantyDuration: repair.warrantyDuration,
-    });
-  }
-  return items;
 }
 
 router.get(
@@ -51,17 +48,19 @@ router.get(
     const { search = '', status = '', paymentStatus = '' } = req.query;
     const filter = {};
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { repairId: regex },
-        { invoiceNumber: regex },
-        { customerName: regex },
-        { customerPhone: regex },
-        { mobileBrand: regex },
-        { mobileModel: regex },
-        { imeiNumber: regex },
-      ];
+    const searchFilter = buildTokenSearchFilter(search, [
+      'repairId',
+      'invoiceNumber',
+      'customerName',
+      'customerPhone',
+      'mobileBrand',
+      'mobileModel',
+      'imeiNumber',
+      'problemDescription',
+      'partsUsed',
+    ]);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
 
     if (status && status !== 'All') {
@@ -123,8 +122,11 @@ router.post(
     }
 
     const customer = await findOrCreateCustomer({ customerId, newCustomer });
-    const safeCharges = round2(Math.max(0, Number(repairCharges || 0)));
-    const safePartsCost = round2(Math.max(0, Number(partsCost || 0)));
+    const singleAmount = req.body.repairAmount !== undefined ? Number(req.body.repairAmount) : undefined;
+    const safeCharges = round2(
+      Math.max(0, singleAmount !== undefined ? singleAmount : Number(repairCharges || 0))
+    );
+    const safePartsCost = singleAmount !== undefined ? 0 : round2(Math.max(0, Number(partsCost || 0)));
     const subtotal = round2(safeCharges + safePartsCost);
     const totals = computeTotals({ subtotal, discount, gstRate });
 
@@ -250,8 +252,13 @@ router.put(
     if (problemDescription !== undefined) repair.problemDescription = String(problemDescription).trim();
     if (serviceDetails !== undefined) repair.serviceDetails = String(serviceDetails).trim();
     if (partsUsed !== undefined) repair.partsUsed = String(partsUsed).trim();
-    if (repairCharges !== undefined) repair.repairCharges = round2(Math.max(0, Number(repairCharges)));
-    if (partsCost !== undefined) repair.partsCost = round2(Math.max(0, Number(partsCost)));
+    if (req.body.repairAmount !== undefined) {
+      repair.repairCharges = round2(Math.max(0, Number(req.body.repairAmount)));
+      repair.partsCost = 0;
+    } else {
+      if (repairCharges !== undefined) repair.repairCharges = round2(Math.max(0, Number(repairCharges)));
+      if (partsCost !== undefined) repair.partsCost = round2(Math.max(0, Number(partsCost)));
+    }
     if (expectedDeliveryDate !== undefined) {
       repair.expectedDeliveryDate = expectedDeliveryDate ? new Date(expectedDeliveryDate) : undefined;
     }

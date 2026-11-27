@@ -1,29 +1,93 @@
 :root {
-  --bg: #f3f5fa;
+  color-scheme: light;
+  --bg: #f4f4f6;
   --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --sidebar-bg: #0f172a;
-  --sidebar-hover: #1e293b;
-  --sidebar-active: #4f46e5;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --border: #e2e8f0;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: #eef2ff;
+  --surface-muted: #f8f8fa;
+  --surface-subtle: #fafafa;
+  --surface-track: #ececef;
+  --sidebar-bg: #08080a;
+  --sidebar-hover: #18181c;
+  --sidebar-active: #ffffff;
+  --sidebar-active-text: #09090b;
+  --text: #09090b;
+  --text-secondary: #27272a;
+  --text-muted: #71717a;
+  --border: #e4e4e7;
+  --input-border: #d4d4d8;
+  --table-hover: #fafafa;
+  --primary: #111113;
+  --primary-fg: #ffffff;
+  --primary-hover: #27272a;
+  --primary-soft: #f4f4f5;
+  --primary-text: #18181b;
   --success: #059669;
   --success-soft: #d1fae5;
+  --success-text: #065f46;
   --warning: #d97706;
   --warning-soft: #fef3c7;
+  --warning-text: #92400e;
   --danger: #dc2626;
   --danger-soft: #fee2e2;
+  --danger-text: #991b1b;
   --info: #0284c7;
   --info-soft: #e0f2fe;
+  --info-text: #075985;
+  --neutral-soft: #f4f4f5;
+  --neutral-text: #3f3f46;
+  --alert-bg: #fffbeb;
+  --alert-border: #fcd34d;
+  --alert-title: #92400e;
+  --alert-text: #78350f;
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
+  --shadow-md: 0 4px 16px rgba(9, 9, 11, 0.08);
+  --shadow-lg: 0 18px 40px rgba(9, 9, 11, 0.16);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #050507;
+  --surface: #0e0f13;
+  --surface-muted: #16171d;
+  --surface-subtle: #121318;
+  --surface-track: #1c1d24;
+  --sidebar-bg: #000000;
+  --sidebar-hover: #141418;
+  --sidebar-active: #ffffff;
+  --sidebar-active-text: #09090b;
+  --text: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --border: #23242c;
+  --input-border: #32333d;
+  --table-hover: #15161c;
+  --primary: #fafafa;
+  --primary-fg: #09090b;
+  --primary-hover: #e4e4e7;
+  --primary-soft: rgba(255, 255, 255, 0.1);
+  --primary-text: #fafafa;
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.18);
+  --success-text: #6ee7b7;
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.18);
+  --warning-text: #fcd34d;
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.18);
+  --danger-text: #fca5a5;
+  --info: #38bdf8;
+  --info-soft: rgba(14, 165, 233, 0.18);
+  --info-text: #7dd3fc;
+  --neutral-soft: #1d1e25;
+  --neutral-text: #d4d4d8;
+  --alert-bg: rgba(245, 158, 11, 0.1);
+  --alert-border: rgba(245, 158, 11, 0.35);
+  --alert-title: #fcd34d;
+  --alert-text: #fde68a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 
 * {
@@ -36,6 +100,7 @@ body {
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .tabular {
@@ -69,10 +134,11 @@ body {
 }
 
 .brand-logo-box {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1, #3b82f6);
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,8 +196,9 @@ body {
 
 .nav-link.active {
   background: var(--sidebar-active);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  color: var(--sidebar-active-text);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 .sidebar-footer {
@@ -229,6 +296,12 @@ body {
   }
   .topbar {
     padding: 0 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hide-xs {
+    display: none;
   }
 }
 
@@ -355,7 +428,7 @@ body {
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-fg);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -427,31 +500,31 @@ body {
 .form-label {
   font-size: 12.5px;
   font-weight: 600;
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 .form-control {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-sm);
   font-size: 13.5px;
   font-family: inherit;
   color: var(--text);
-  background: #fff;
+  background: var(--surface);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-control:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.25);
 }
 
 .form-control:read-only,
 .form-control:disabled {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--surface-muted);
+  color: var(--text-muted);
 }
 
 .form-error {
@@ -491,7 +564,7 @@ td {
 }
 
 tbody tr:hover {
-  background: #fafbff;
+  background: var(--table-hover);
 }
 
 tbody tr:last-child td {
@@ -550,27 +623,27 @@ tbody tr:last-child td {
 
 .badge-success {
   background: var(--success-soft);
-  color: #065f46;
+  color: var(--success-text);
 }
 .badge-warning {
   background: var(--warning-soft);
-  color: #92400e;
+  color: var(--warning-text);
 }
 .badge-danger {
   background: var(--danger-soft);
-  color: #991b1b;
+  color: var(--danger-text);
 }
 .badge-info {
   background: var(--info-soft);
-  color: #075985;
+  color: var(--info-text);
 }
 .badge-primary {
   background: var(--primary-soft);
-  color: #3730a3;
+  color: var(--primary-text);
 }
 .badge-neutral {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--neutral-soft);
+  color: var(--neutral-text);
 }
 
 /* Modal */
@@ -707,7 +780,7 @@ tbody tr:last-child td {
 
 /* Invoice Printable Sheet */
 .invoice-sheet {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 32px;
@@ -716,8 +789,19 @@ tbody tr:last-child td {
 }
 
 @media print {
+  :root,
+  [data-theme='dark'] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
+    --text: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border: #e2e8f0;
+  }
   body {
     background: #fff !important;
+    color: #0f172a !important;
   }
   .sidebar,
   .topbar,
@@ -732,6 +816,8 @@ tbody tr:last-child td {
     padding: 0 !important;
   }
   .invoice-sheet {
+    background: #fff !important;
+    color: #0f172a !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
