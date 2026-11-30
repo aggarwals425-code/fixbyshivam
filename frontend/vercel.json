@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://billing-fix-by-shivam.onrender.com/api/:path*"
+      "destination": "https://fixbyshivam.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
